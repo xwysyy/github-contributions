@@ -2,42 +2,54 @@
 
 English | [中文](README_zh.md)
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Vercel](https://img.shields.io/badge/Vercel-deploy-000000?logo=vercel)](https://vercel.com/)
 
-Turn any GitHub user's contribution calendar into an embeddable SVG card, or fetch the raw JSON. No token required — the data comes straight from the public GitHub profile page.
+Get a GitHub user's public contribution calendar as an embeddable SVG or as JSON. The service reads the calendar directly from GitHub without a token.
 
 ## Preview
 
 ![GitHub contributions of xwysyy](assets/xwysyy.svg)
 
-Embed it in your own Markdown or web page:
+Embed a card in Markdown using your deployment domain and the GitHub username.
 
 ```markdown
-![](https://<your-deployment>.vercel.app/<username>/svg)
+![GitHub contributions of octocat](https://your-deployment.vercel.app/octocat/svg)
 ```
 
-> After deploying, replace `<your-deployment>` with your domain and `<username>` with the target user.
+Use `<picture>` in a GitHub README to match the reader's theme.
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://your-deployment.vercel.app/octocat/svg?theme=dark">
+  <img src="https://your-deployment.vercel.app/octocat/svg?theme=light" alt="GitHub contributions of octocat">
+</picture>
+```
 
 ## Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/{username}/svg` | Contribution calendar as an SVG card, embeddable in Markdown / web pages |
-| `GET` | `/{username}` | Contribution data as JSON: `{ total, contributions: [{date, count}] }` |
+| `GET` | `/` | Service name and endpoint list |
+| `GET` | `/{username}` | Daily contributions and their total as JSON |
+| `GET`, `HEAD` | `/{username}/svg` | Contribution calendar as an SVG card |
 | `GET` | `/health` | Health check |
 
-`/{username}/svg` accepts an optional `cache_seconds` query parameter (0–86400) that sets the `Cache-Control` max-age on the response.
+Both contribution endpoints accept `year` from `2008` to `2100` to request a calendar year. Omit it to use GitHub's default rolling calendar.
 
-Example JSON response:
+Both also accept `cache_seconds` from `0` to `86400`. The default is `Cache-Control: public, max-age=3600`. Set `cache_seconds=0` for `no-cache` or a positive value to set `max-age` in seconds.
+
+The SVG endpoint accepts `theme=light` (default), `theme=dark`, or `theme=auto` to follow the viewer's color scheme.
+
+In the JSON response, `level` is GitHub's activity level from `0` to `4`, and `total` is the sum of the daily counts.
 
 ```json
 {
-  "total": 1234,
+  "total": 6,
   "contributions": [
-    { "date": "2025-06-01", "count": 6 },
-    { "date": "2025-06-02", "count": 0 }
+    { "date": "2025-06-01", "count": 6, "level": 2 },
+    { "date": "2025-06-02", "count": 0, "level": 0 }
   ]
 }
 ```
@@ -55,7 +67,7 @@ curl http://localhost:8000/torvalds
 
 ## Deploy to Vercel
 
-The repo ships with `vercel.json`, which rewrites every request to the Python entry point `api/index.py`. Import the repo into Vercel and it runs as-is — no extra configuration needed.
+Import the repository into Vercel. `vercel.json` routes requests to the Python entry point `api/index.py`. Vercel's Python 3.12 runtime meets the project's Python 3.11 minimum. [Vercel Python runtime](https://vercel.com/docs/functions/runtimes/python)
 
 ## Credits
 
